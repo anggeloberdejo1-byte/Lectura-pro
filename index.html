@@ -2795,13 +2795,28 @@ $("orden").addEventListener("keydown", (e) => { if (e.key === "Enter") e.target.
 $("usarMarcas").addEventListener("click", () => { actual.orden = null; guardarLuego(); pintarLector(); });
 $("editar").addEventListener("click", () => { editando = !editando; compasSel = null; pintarLector(); });
 
+// El espacio SIEMPRE es tocar o pausar, sin importar qué botón, lista o casilla se tocó antes: si no se atrapa
+// aquí, el navegador vuelve a apretar lo último. Solo se respeta al escribir texto. Sin nada abierto para tocar
+// no hace nada: para elegir con el teclado está Enter (que también marca las casillas).
+const SIN_TEXTO = ["range", "checkbox", "radio", "file", "button", "submit", "color", "number"];
+const escribiendo = (el) => el instanceof Element && (el.isContentEditable || el.tagName === "TEXTAREA" || (el.tagName === "INPUT" && !SIN_TEXTO.includes(el.type)));
+function teclaEspacio(e) {
+  if (e.key !== " " || e.ctrlKey || e.metaKey || e.altKey || escribiendo(e.target)) return;
+  e.preventDefault(); e.stopImmediatePropagation();
+  if (e.type !== "keydown" || e.repeat) return;
+  if (actual?.audio) $("play").click();
+}
+["keydown", "keyup"].forEach((tipo) => window.addEventListener(tipo, teclaEspacio, true));
+window.addEventListener("keydown", (e) => {
+  if (e.key === "Enter" && !e.repeat && e.target instanceof Element && e.target.matches("input[type=checkbox]")) { e.preventDefault(); e.target.click(); }
+}, true);
+
 document.addEventListener("keydown", (e) => {
   const tag = (e.target.tagName || "").toLowerCase();
   if (tag === "input" || tag === "select" || tag === "textarea" || e.metaKey || e.ctrlKey || e.altKey || dialogo.open) return;
   if (!actual?.audio) return;
   const a = audio();
-  if (e.key === " ") { e.preventDefault(); a.paused ? a.play() : a.pause(); }
-  else if (e.key === "ArrowRight") { e.preventDefault(); irA(pos + 1); }
+  if (e.key === "ArrowRight") { e.preventDefault(); irA(pos + 1); }
   else if (e.key === "ArrowLeft") { e.preventDefault(); irA(pos <= 0 ? 0 : (posicionEn(tiempos, a.currentTime).frac > 0.25 ? pos : pos - 1)); }
   else if (e.key === "m" || e.key === "M") marcarInicio();
   else if (e.key === "f" || e.key === "F") enCompleta ? salirCompleta(false) : entrarCompleta(true);
