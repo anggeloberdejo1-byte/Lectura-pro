@@ -8,7 +8,7 @@
  * versión de CACHE (v1 -> v2 ...) para que los usuarios reciban la versión
  * nueva en vez de la vieja cacheada.
  */
-const CACHE = "lectura-pro-web-v13";
+const CACHE = "lectura-pro-web-v14";
 const ARCHIVOS = [
   "./",
   "./index.html",
@@ -28,11 +28,12 @@ self.addEventListener("install", (evento) => {
   );
 });
 
-// Activación: borrar cachés viejos de versiones anteriores.
+// Activación: borrar los cachés de versiones anteriores de ESTA app.
+// Las otras apps de Anggelo comparten la misma dirección y el mismo almacén: sus cachés no se tocan.
 self.addEventListener("activate", (evento) => {
   evento.waitUntil(
     caches.keys().then((claves) =>
-      Promise.all(claves.filter((k) => k !== CACHE).map((k) => caches.delete(k)))
+      Promise.all(claves.filter((k) => k.startsWith("lectura-pro-web-") && k !== CACHE).map((k) => caches.delete(k)))
     ).then(() => self.clients.claim())
   );
 });
